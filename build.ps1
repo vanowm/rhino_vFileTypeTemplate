@@ -79,6 +79,18 @@ function Test-BuildOutputIssue {
     return $text -match '(?i)(?:^|\s)(?:warning|error)(?:\s+[A-Z]+\d+)?\s*:|^[1-9]\d*\s+(?:warning|error)\(s\)|^build\s+failed\b|^Write-Error\b'
 }
 
+function Write-CompilerOutput {
+    param([Parameter(ValueFromPipeline = $true)][AllowNull()][object]$Value)
+    process {
+        if (Test-BuildOutputIssue $Value) { $script:buildHadIssues = $true }
+        if ($Value -is [string] -and $Value -match '^\s*Completed Rhino \d+ / net\S+ \(\w+\) - \S+\s*$') {
+            Write-Host $Value.Trim() -ForegroundColor Green
+        } else {
+            Write-Host $Value
+        }
+    }
+}
+
 function Test-PauseBuildWindow {
     param([bool]$Explorer, [bool]$Completed, [bool]$HadIssues)
     return $Explorer -and (-not $Completed -or $HadIssues)
@@ -127,11 +139,15 @@ $projectName = [System.IO.Path]::GetFileNameWithoutExtension($projectFile.Name)
 Write-Host "${projectName}: preparing Release build..." -ForegroundColor Cyan
 $gitDirectory = Join-Path $PSScriptRoot '.git'
 $pendingFile = Join-Path $PSScriptRoot '.git\release-pending-message.txt'
-$releaseDllPaths = @(
-    "bin\Release\Rhino8\net7.0-windows\$projectName.dll",
-    "bin\Release\Rhino9\net10.0-windows\$projectName.dll",
-    "bin\Release\Rhino8\net10.0-windows\$projectName.dll"
-)
+$releaseDllPaths = @("bin\Release\Rhino8\net10.0-windows\$projectName.dll")
+$validationOptions = @('-ValidateLocalBuild')
+if ($Publish) {
+    $releaseDllPaths += @(
+        "bin\Release\Rhino8\net7.0-windows\$projectName.dll",
+        "bin\Release\Rhino9\net10.0-windows\$projectName.dll"
+    )
+    $validationOptions = @()
+}
 
 function Test-FileLocked {
     param([Parameter(Mandatory = $true)][string]$Path)
@@ -352,7 +368,7 @@ foreach ($relativePath in $releaseDllPaths) {
 }
 
 if ($releaseOutputsCurrent -and -not $Rebuild) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Register.ps1') 2>&1 | ForEach-Object { if (Test-BuildOutputIssue $_) { $script:buildHadIssues = $true }; Write-Host $_ }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Register.ps1') @validationOptions 2>&1 | ForEach-Object { if (Test-BuildOutputIssue $_) { $script:buildHadIssues = $true }; Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { if ($LASTEXITCODE -ne 0) { $script:buildHadIssues = $true }; $script:buildCompletedCleanly = ($LASTEXITCODE -eq 0); exit $LASTEXITCODE }
     Update-InstalledToolbar
     if ($Publish) {
@@ -363,11 +379,12 @@ if ($releaseOutputsCurrent -and -not $Rebuild) {
             $projectFile.FullName,
             '-t:CommitReleaseVersion',
             '-p:Configuration=Release',
+            '-p:BuildPublishTargets=true',
             '-p:SkipHostVariantBuild=true',
             "-p:BuildVersion=$expectedVersion",
             "-p:Version=$expectedVersion"
         )
-        & dotnet @publishArguments 2>&1 | ForEach-Object { if (Test-BuildOutputIssue $_) { $script:buildHadIssues = $true }; Write-Host $_ }
+        & dotnet @publishArguments 2>&1 | Write-CompilerOutput
         if ($LASTEXITCODE -ne 0) { $script:buildHadIssues = $true }; $script:buildCompletedCleanly = ($LASTEXITCODE -eq 0); exit $LASTEXITCODE
     }
 
@@ -376,7 +393,9 @@ if ($releaseOutputsCurrent -and -not $Rebuild) {
 }
 
 $buildArguments = @('build', $projectFile.FullName, '-c', 'Release', '--no-incremental')
-if (-not $Publish) {
+if ($Publish) {
+    $buildArguments += '-p:BuildPublishTargets=true'
+} else {
     $buildArguments += '-p:AutoCommitVersionOnRelease=false'
 }
 
@@ -403,7 +422,7 @@ while ($true) {
     $buildInvocationException = $null
     try {
         Write-Host "Compiling ${projectName} ${expectedVersion}; streaming compiler output..." -ForegroundColor Cyan
-        & dotnet @buildArguments 2>&1 | ForEach-Object { if (Test-BuildOutputIssue $_) { $script:buildHadIssues = $true }; Write-Host $_ }
+        & dotnet @buildArguments 2>&1 | Write-CompilerOutput
         $buildExitCode = $LASTEXITCODE
     } catch {
         $buildInvocationException = $_

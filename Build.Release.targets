@@ -196,5 +196,7 @@
     </GetAssemblyIdentity>
     <Message Importance="high" Text="Built output: $(TargetPath)" />
     <Message Importance="high" Text="Built version: %(BuiltAssembly.Version)" />
+    <Message Importance="high" Text="Completed Rhino $(RhinoHostMajor) / $(TargetFramework) ($(Configuration)) - %(BuiltAssembly.Version)"
+      Condition="'$(RhinoHostMajor)' != '' and '$(TargetFramework)' != ''" />
   </Target>
 </Project>

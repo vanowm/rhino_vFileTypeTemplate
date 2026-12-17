@@ -1,18 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net7.0-windows;net10.0-windows</TargetFrameworks>
+    <EnablePublishVariants Condition="'$(Configuration)' == 'Release' and '$(BuildPublishTargets)' == 'true'">true</EnablePublishVariants>
+    <TargetFrameworks>net10.0-windows</TargetFrameworks>
+    <TargetFrameworks Condition="'$(EnablePublishVariants)' == 'true'">net7.0-windows;net10.0-windows</TargetFrameworks>
+    <AutoCommitVersionOnRelease Condition="'$(EnablePublishVariants)' != 'true'">false</AutoCommitVersionOnRelease>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <RhinoHostMajor Condition="'$(RhinoHostMajor)' == '' and '$(TargetFramework)' == 'net7.0-windows'">8</RhinoHostMajor>
-    <RhinoHostMajor Condition="'$(RhinoHostMajor)' == '' and '$(TargetFramework)' == 'net10.0-windows'">9</RhinoHostMajor>
+    <RhinoHostMajor Condition="'$(RhinoHostMajor)' == '' and '$(TargetFramework)' == 'net10.0-windows' and '$(EnablePublishVariants)' == 'true'">9</RhinoHostMajor>
+    <RhinoHostMajor Condition="'$(RhinoHostMajor)' == '' and '$(TargetFramework)' == 'net10.0-windows'">8</RhinoHostMajor>
     <AssemblyName>vFileTypeTemplate</AssemblyName>
     <Product>vFileTypeTemplate</Product>
     <Title>vFileTypeTemplate</Title>
     <RootNamespace>VFileTypeTemplate</RootNamespace>
     <LangVersion>latest</LangVersion>
     <BuildInParallel>false</BuildInParallel>
-    <ReleaseDllPaths>bin/Release/Rhino8/net7.0-windows/vFileTypeTemplate.dll;bin/Release/Rhino9/net10.0-windows/vFileTypeTemplate.dll</ReleaseDllPaths>
+    <ReleaseDllPaths Condition="'$(EnablePublishVariants)' == 'true'">bin/Release/Rhino8/net7.0-windows/vFileTypeTemplate.dll;bin/Release/Rhino9/net10.0-windows/vFileTypeTemplate.dll</ReleaseDllPaths>
     <Rhino9SystemDirectory Condition="Exists('$(ProgramFiles)\Rhino 9\System\RhinoCommon.dll')">$(ProgramFiles)\Rhino 9\System</Rhino9SystemDirectory>
     <Rhino9SystemDirectory Condition="'$(Rhino9SystemDirectory)' == '' and Exists('$(ProgramFiles)\Rhino 9 WIP\System\RhinoCommon.dll')">$(ProgramFiles)\Rhino 9 WIP\System</Rhino9SystemDirectory>
     <RhinoSystemDirectory Condition="'$(RhinoHostMajor)' == '8'">$(ProgramFiles)\Rhino 8\System</RhinoSystemDirectory>

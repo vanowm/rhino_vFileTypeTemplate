@@ -26,11 +26,23 @@
     <Copy SourceFiles="$(MSBuildProjectDirectory)\Toolbar\$(MSBuildProjectName).rui" DestinationFiles="$(TargetDir)$(MSBuildProjectName).rui" />
   </Target>
 
-  <Target Name="BuildRhino8ModernRuntime" AfterTargets="Build" BeforeTargets="UpdateReadmeVersion;CommitReleaseVersion"
-          Condition="'$(TargetFramework)' == '' and '$(HostVariantBuild)' != 'true' and '$(SkipHostVariantBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+  <Target Name="BuildRhino8ModernRuntime" BeforeTargets="DispatchToInnerBuilds"
+          Condition="'$(EnablePublishVariants)' == 'true' and '$(TargetFramework)' == '' and '$(InnerTargets)' == 'Build' and '$(HostVariantBuild)' != 'true' and '$(SkipHostVariantBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" BuildInParallel="false"
              Properties="Configuration=$(Configuration);TargetFramework=net10.0-windows;TargetFrameworks=;RhinoHostMajor=8;HostVariantBuild=true;AutoCommitVersionOnRelease=false;AssemblyName=$(Rhino8RuntimeAssemblyName);OutputPath=bin/$(Configuration)/Rhino8/net10.0-windows/;AppendTargetFrameworkToOutputPath=false;IntermediateOutputPath=obj/$(Configuration)/Rhino8/net10.0-windows/;Win32Resource=$(Rhino8RuntimeResource);RhinoSystemDirectory=$(ProgramFiles)\Rhino 8\System" />
-    <Exec Condition="'$(Configuration)' == 'Release'"
-          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Register.ps1&quot;" />
+  </Target>
+
+  <Target Name="ValidateLocalHostTarget" BeforeTargets="PrepareForBuild"
+          Condition="'$(EnablePublishVariants)' != 'true' and '$(TargetFramework)' != ''">
+    <Error Condition="'$(TargetFramework)' != 'net10.0-windows' or '$(RhinoHostMajor)' != '8'"
+           Text="Local builds use Rhino 8 / .NET 10. Build the other variants with build.ps1 -Publish." />
+  </Target>
+
+  <Target Name="VerifyHostReleaseOutputs" AfterTargets="Build" BeforeTargets="UpdateReadmeVersion;CommitReleaseVersion"
+          Condition="'$(Configuration)' == 'Release' and '$(TargetFramework)' == '' and '$(HostVariantBuild)' != 'true' and '$(SkipHostVariantBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <HostValidationArguments Condition="'$(EnablePublishVariants)' != 'true'">-ValidateLocalBuild</HostValidationArguments>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Register.ps1&quot; $(HostValidationArguments)" />
   </Target>
 </Project>

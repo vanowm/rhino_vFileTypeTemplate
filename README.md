@@ -60,7 +60,7 @@ From the repository folder:
 .\build.ps1
 ```
 
-The default Release build does not require Git and never commits or pushes. Maintainers can use `.\build.ps1 -Publish` to build, create a signed semantic commit when the DLL changes, push `master`, and publish a GitHub release containing separate Rhino 8/.NET 7 and Rhino 9/.NET 10 DLLs, plus any generated `.rui` files.
+The default Release build targets Rhino 8 / .NET 10 and never commits or pushes. Maintainers can use `.\build.ps1 -Publish` to build all three variants, sign and push the release commit when needed, and publish their GitHub release packages.
 
 ## Installation
 
@@ -87,4 +87,6 @@ The installed DLLs, settings, logs and companion files live directly in bin/Rele
 
 For existing installations, Register.ps1 -Register validates all three DLLs, restores the per-user startup registration request, and updates plug-in/toolbar paths silently. Use -IncludeMachine as an administrator to repair existing machine-wide entries too. Previous values are backed up under backups/registration. Run registration from ordinary Windows PowerShell or from Rhino, not a Codex Windows sandbox: its registry view can differ from Rhino, so sandbox writes are refused. Confirm discovery after a normal Rhino restart; an in-process test does not verify desktop startup. Subsequent builds update the same registered files. Existing configuration values are preserved while missing defaults are added; existing toolbars are never overwritten. Close Rhino before updating a locked Release DLL, run build.ps1 once, then reopen Rhino. Use Debug for verification while Release is in use. The global material database and Rhino-native settings remain in their existing stores.
 
-build.ps1 is a standalone Release build without Git operations; -Rebuild forces compilation when C#-derived versions are unchanged. Publishing current Release outputs runs metadata-only targets without recompiling loaded runtime variants. When compilation is required and an output is locked, the build exits successfully with a warning and preserves the pending message. Publishing remains an explicit user action. GitHub version-tag workflows validate three prebuilt DLLs and package separate Rhino 8/9 ZIPs with repository defaults, help, toolbars and notices. They never ship installed profiles or logs, and retries add only missing assets without overwriting published files.
+`build.ps1` builds and validates only Rhino 8 / .NET 10, without Git operations. Local Debug builds also target only Rhino 8 / .NET 10. Use `-Publish` for all three release variants: Rhino 8 / .NET 10, Rhino 8 / .NET 7, and Rhino 9 / .NET 10. The build checks locks and versions only for the selected outputs; `-Rebuild` forces recompilation when their C#-derived versions are unchanged. Publishing current outputs runs the metadata-only targets. GitHub release packages contain the three validated DLLs and separate Rhino 8/9 ZIPs with repository defaults, help, toolbars and notices, never installed profiles or logs.
+
+The build script highlights each completed Rhino and .NET variant in green as it finishes. Skipped variants do not show completion lines.

@@ -2,10 +2,12 @@
 param(
     [switch]$Register,
     [switch]$IncludeMachine,
+    [Parameter(DontShow = $true)][switch]$ValidateLocalBuild,
     [Parameter(DontShow = $true)][string]$InspectAssembly
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ValidateLocalBuild -and $Register) { throw '-ValidateLocalBuild only verifies the local output; it does not register it.' }
 if ($Register -and -not $WhatIfPreference -and $env:CODEX_WINDOWS_SANDBOX_PACKAGE_FAMILY) {
     throw 'Run registration from ordinary Windows PowerShell or from Rhino, not the Codex Windows sandbox. Its registry view can differ from the one Rhino uses. No registrations changed.'
 }
@@ -29,6 +31,9 @@ $variants = @(
     @{ Host = 8; Runtime = 'net10.0-windows'; Name = $name8 },
     @{ Host = 9; Runtime = 'net10.0-windows'; Name = $name9 }
 )
+if ($ValidateLocalBuild) {
+    $variants = @($variants | Where-Object { $_.Host -eq 8 -and $_.Runtime -eq 'net10.0-windows' })
+}
 $version = $null
 foreach ($variant in $variants) {
     $variant.Directory = Join-Path $root "bin/Release/Rhino$($variant.Host)/$($variant.Runtime)"
@@ -101,4 +106,8 @@ if ($Register) {
         }
     }
 }
-Write-Host "$name ${version}: verified Rhino 8 (.NET 7/10) and Rhino 9 (.NET 10) Release installations."
+if ($ValidateLocalBuild) {
+    Write-Host "$name ${version}: verified the Rhino 8 / .NET 10 Release output."
+} else {
+    Write-Host "$name ${version}: verified Rhino 8 (.NET 7/10) and Rhino 9 (.NET 10) Release installations."
+}
